@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>风险闸门 BTC 交易 Agent 演示</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --ink: #18202a;
+        --muted: #66727f;
+        --line: #dce2e8;
+        --green: #138a58;
+        --red: #c44642;
+        --blue: #2568b8;
+        --amber: #a76a12;
+        --shadow: 0 10px 24px rgba(24, 32, 42, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .shell {
+        width: min(1280px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 20px 0 28px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 56px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #16202c;
+        color: #fff;
+        font-weight: 800;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.2;
+        letter-spacing: 0;
+      }
+
+      .subtle {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .panel,
+      .metric {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .metric {
+        padding: 14px;
+        min-height: 92px;
+      }
+
+      .metric .label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      .metric .value {
+        margin-top: 10px;
+        font-size: 24px;
+        font-weight: 750;
+        line-height: 1.1;
+      }
+
+      .metric .delta {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .panel {
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: 0;
+      }
+
+      .canvas-wrap {
+        height: 360px;
+        padding: 10px 12px 16px;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .decision {
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .decision-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        height: 32px;
+        border-radius: 8px;
+        padding: 0 10px;
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+
+      .badge.long,
+      .good {
+        background: rgba(19, 138, 88, 0.12);
+        color: var(--green);
+      }
+
+      .badge.short,
+      .bad {
+        background: rgba(196, 70, 66, 0.12);
+        color: var(--red);
+      }
+
+      .badge.flat,
+      .warn {
+        background: rgba(167, 106, 18, 0.13);
+        color: var(--amber);
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .kv div {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        min-height: 64px;
+      }
+
+      .kv span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .kv strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 16px;
+      }
+
+      .reason {
+        margin: 0;
+        color: #374151;
+        line-height: 1.5;
+      }
+
+      .table-wrap {
+        max-height: 360px;
+        overflow: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #fbfcfd;
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      td.reason-cell {
+        white-space: normal;
+        min-width: 320px;
+        color: #374151;
+      }
+
+      .full {
+        grid-column: 1 / -1;
+      }
+
+      .footer-note {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      @media (max-width: 980px) {
+        .grid,
+        .metrics {
+          grid-template-columns: 1fr;
+        }
+
+        .topbar {
+          align-items: flex-start;
+          flex-direction: column;
+          padding-bottom: 12px;
+        }
+
+        .toolbar {
+          justify-content: flex-start;
+        }
+
+        .canvas-wrap {
+          height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="mark">AI</div>
+          <div>
+            <h1>风险闸门 BTC 交易 Agent</h1>
+            <div class="subtle">赛道一 交易 Agent · BTCUSDT · 模拟交易</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="chip" id="dataSource">数据源：加载中</div>
+          <div class="chip" id="decisionCount">决策数：--</div>
+          <div class="chip" id="tradeCount">记录数：--</div>
+        </div>
+      </header>
+
+      <section class="metrics">
+        <article class="metric">
+          <div class="label">初始余额</div>
+          <div class="value" id="startingBalance">--</div>
+          <div class="delta">USDT 模拟账户</div>
+        </article>
+        <article class="metric">
+          <div class="label">结束权益</div>
+          <div class="value" id="endingEquity">--</div>
+          <div class="delta" id="equityDelta">--</div>
+        </article>
+        <article class="metric">
+          <div class="label">最新价格</div>
+          <div class="value" id="latestPrice">--</div>
+          <div class="delta">BTCUSDT 收盘价</div>
+        </article>
+        <article class="metric">
+          <div class="label">最新风险</div>
+          <div class="value" id="latestRisk">--</div>
+          <div class="delta" id="latestRegime">--</div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>价格与风险</h2>
+            <div class="subtle">蓝线：BTC 收盘价 · 黄线：风险分数</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="chart" width="900" height="360" aria-label="BTC price and risk chart"></canvas>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>最新决策</h2>
+            <div class="subtle" id="latestTimestamp">--</div>
+          </div>
+          <div class="decision">
+            <div class="decision-main">
+              <div class="badge flat" id="latestAction">--</div>
+              <div class="subtle" id="confidence">Confidence --</div>
+            </div>
+            <div class="kv">
+              <div>
+                <span>Regime</span>
+                <strong id="regime">--</strong>
+              </div>
+              <div>
+                <span>RSI 14</span>
+                <strong id="rsi">--</strong>
+              </div>
+              <div>
+                <span>SMA Fast</span>
+                <strong id="smaFast">--</strong>
+              </div>
+              <div>
+                <span>SMA Slow</span>
+                <strong id="smaSlow">--</strong>
+              </div>
+            </div>
+            <p class="reason" id="reason">Loading decision log.</p>
+          </div>
+        </article>
+
+        <article class="panel full">
+          <div class="panel-header">
+            <h2>模拟交易日志</h2>
+            <div class="subtle">时间 · 交易对 · 方向 · 价格 · 数量 · 余额变化</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>交易对</th>
+                  <th>方向</th>
+                  <th>价格</th>
+                  <th>数量</th>
+                  <th>余额变化</th>
+                  <th>权益</th>
+                  <th>风险</th>
+                  <th>理由</th>
+                </tr>
+              </thead>
+              <tbody id="tradeRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <div class="footer-note">
+        运行命令：<code>python run_demo.py --out-dir examples</code>
+      </div>
+    </main>
+
+    <script>
+      const money = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
+      async function loadJson(path) {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Failed to load ${path}`);
+        return response.json();
+      }
+
+      async function loadText(path) {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Failed to load ${path}`);
+        return response.text();
+      }
+
+      function parseCsv(text) {
+        const lines = text.trim().split(/\r?\n/);
+        const headers = splitCsvLine(lines.shift());
+        return lines.map((line) => {
+          const values = splitCsvLine(line);
+          return Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""]));
+        });
+      }
+
+      function splitCsvLine(line) {
+        const values = [];
+        let value = "";
+        let quoted = false;
+        for (let index = 0; index < line.length; index += 1) {
+          const char = line[index];
+          if (char === '"' && line[index + 1] === '"') {
+            value += '"';
+            index += 1;
+          } else if (char === '"') {
+            quoted = !quoted;
+          } else if (char === "," && !quoted) {
+            values.push(value);
+            value = "";
+          } else {
+            value += char;
+          }
+        }
+        values.push(value);
+        return values;
+      }
+
+      function drawChart(decisions) {
+        const canvas = document.querySelector("#chart");
+        const ctx = canvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.scale(dpr, dpr);
+
+        const width = rect.width;
+        const height = rect.height;
+        const pad = { top: 16, right: 38, bottom: 28, left: 54 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+        const prices = decisions.map((item) => Number(item.close));
+        const risks = decisions.map((item) => Number(item.risk_score));
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.strokeStyle = "#dce2e8";
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i += 1) {
+          const y = pad.top + (plotH / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(width - pad.right, y);
+          ctx.stroke();
+        }
+
+        drawLine(ctx, prices, minPrice, maxPrice, pad, plotW, plotH, "#2568b8", 2.4);
+        drawLine(ctx, risks, 0, 100, pad, plotW, plotH, "#a76a12", 1.8);
+
+        decisions.forEach((item, index) => {
+          if (item.action === "flat") return;
+          const x = pad.left + (plotW * index) / (decisions.length - 1);
+          const y = pad.top + plotH - ((Number(item.close) - minPrice) / (maxPrice - minPrice || 1)) * plotH;
+          ctx.fillStyle = item.action === "long" ? "#138a58" : "#c44642";
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = "#66727f";
+        ctx.font = "12px Inter, sans-serif";
+        ctx.fillText(money.format(maxPrice), 8, pad.top + 8);
+        ctx.fillText(money.format(minPrice), 8, pad.top + plotH);
+        ctx.fillText("100", width - 28, pad.top + 8);
+        ctx.fillText("0", width - 20, pad.top + plotH);
+      }
+
+      function drawLine(ctx, values, min, max, pad, plotW, plotH, color, lineWidth) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        values.forEach((value, index) => {
+          const x = pad.left + (plotW * index) / (values.length - 1);
+          const y = pad.top + plotH - ((value - min) / (max - min || 1)) * plotH;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      function render(summary, trades, decisions) {
+        const latestTrade = trades.at(-1);
+        const latestDecision = decisions.at(-1);
+        const delta = Number(summary.ending_equity) - Number(summary.starting_balance);
+
+        document.querySelector("#dataSource").textContent = `数据源：${translateSource(summary.data_source)}`;
+        document.querySelector("#decisionCount").textContent = `决策数：${summary.decisions}`;
+        document.querySelector("#tradeCount").textContent = `记录数：${summary.trade_log_rows}`;
+        document.querySelector("#startingBalance").textContent = money.format(summary.starting_balance);
+        document.querySelector("#endingEquity").textContent = money.format(summary.ending_equity);
+        document.querySelector("#equityDelta").textContent = `${delta >= 0 ? "+" : ""}${money.format(delta)} USDT`;
+        document.querySelector("#equityDelta").className = delta >= 0 ? "delta good" : "delta bad";
+        document.querySelector("#latestPrice").textContent = money.format(latestDecision.close);
+        document.querySelector("#latestRisk").textContent = latestDecision.risk_score;
+        document.querySelector("#latestRegime").textContent = translateRegime(latestDecision.regime);
+        document.querySelector("#latestTimestamp").textContent = latestDecision.timestamp;
+        document.querySelector("#latestAction").textContent = latestDecision.action;
+        document.querySelector("#latestAction").className = `badge ${latestDecision.action}`;
+        document.querySelector("#confidence").textContent = `置信度 ${latestDecision.confidence}`;
+        document.querySelector("#regime").textContent = translateRegime(latestDecision.regime);
+        document.querySelector("#rsi").textContent = latestDecision.rsi_14;
+        document.querySelector("#smaFast").textContent = money.format(latestDecision.sma_fast);
+        document.querySelector("#smaSlow").textContent = money.format(latestDecision.sma_slow);
+        document.querySelector("#reason").textContent = translateReason(latestDecision.reason);
+
+        const tableRows = trades
+          .slice()
+          .reverse()
+          .map(
+            (row) => `<tr>
+              <td>${row.timestamp}</td>
+              <td>${row.symbol}</td>
+              <td><span class="badge ${directionClass(row.direction)}">${translateDirection(row.direction)}</span></td>
+              <td>${money.format(Number(row.price))}</td>
+              <td>${row.quantity}</td>
+              <td>${Number(row.balance_change) >= 0 ? "+" : ""}${row.balance_change}</td>
+              <td>${money.format(Number(row.equity))}</td>
+              <td>${row.risk_score}</td>
+              <td class="reason-cell">${translateReason(row.reason)}</td>
+            </tr>`,
+          )
+          .join("");
+        document.querySelector("#tradeRows").innerHTML = tableRows;
+        drawChart(decisions);
+      }
+
+      function directionClass(direction) {
+        if (direction.includes("long")) return "long";
+        if (direction.includes("short")) return "short";
+        return "flat";
+      }
+
+      function translateSource(source) {
+        const sources = {
+          deterministic_sample_candles: "内置可复现样例行情",
+          bitget_public_spot_candles: "Bitget 公开现货 K 线",
+        };
+        return sources[source] ?? source;
+      }
+
+      function translateRegime(regime) {
+        const regimes = {
+          trend_up: "上升趋势",
+          trend_down: "下降趋势",
+          range_or_unclear: "震荡或不明确",
+          volatile: "高波动",
+        };
+        return regimes[regime] ?? regime;
+      }
+
+      function translateDirection(direction) {
+        const directions = {
+          flat: "空仓",
+          open_long: "开多",
+          hold_long: "持有多单",
+          close_long: "平多",
+          open_short: "开空",
+          hold_short: "持有空单",
+          close_short: "平空",
+        };
+        return directions[direction] ?? direction;
+      }
+
+      function translateReason(reason) {
+        const reasons = {
+          "Risk gate vetoed trading because volatility or momentum is abnormal.":
+            "风险闸门否决交易：当前波动或动量状态异常。",
+          "Fast SMA is above slow SMA and RSI confirms upward momentum.":
+            "快线 SMA 高于慢线 SMA，RSI 确认上行动量。",
+          "Fast SMA is below slow SMA and RSI confirms downward momentum.":
+            "快线 SMA 低于慢线 SMA，RSI 确认下行动量。",
+          "Signals are mixed or too weak, so the agent preserves capital.":
+            "信号混杂或强度不足，Agent 选择保护本金。",
+        };
+        return reasons[reason] ?? reason;
+      }
+
+      async function boot() {
+        const [summary, tradeCsv, decisionText] = await Promise.all([
+          loadJson("examples/summary.json"),
+          loadText("examples/paper_trading_log.csv"),
+          loadText("examples/agent_decisions.jsonl"),
+        ]);
+        const trades = parseCsv(tradeCsv);
+        const decisions = decisionText
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => JSON.parse(line));
+        render(summary, trades, decisions);
+        window.addEventListener("resize", () => drawChart(decisions));
+      }
+
+      boot().catch((error) => {
+        document.querySelector("#reason").textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

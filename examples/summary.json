@@ -1,0 +1,13 @@
+{
+  "project": "Risk-Gated BTC Trading Agent",
+  "symbol": "BTCUSDT",
+  "data_source": "deterministic_sample_candles",
+  "candles": 120,
+  "decisions": 70,
+  "trade_log_rows": 70,
+  "starting_balance": 10000.0,
+  "ending_balance": 10008.2512,
+  "ending_equity": 10008.2512,
+  "trade_log": "examples\\paper_trading_log.csv",
+  "decision_log": "examples\\agent_decisions.jsonl"
+}
